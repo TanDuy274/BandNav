@@ -1,0 +1,76 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleName": {
+      "comment": "Bundle name",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "BandNavTest"
+          }
+        }
+      },
+      "shouldTranslate": false
+    },
+    "NSBluetoothAlwaysUsageDescription": {
+      "comment": "Privacy - Bluetooth Always Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The app connects to your Mi Band over Bluetooth to send turn-by-turn directions."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng kết nối với Mi Band qua Bluetooth để gửi chỉ dẫn đường."
+          }
+        }
+      }
+    },
+    "NSBluetoothPeripheralUsageDescription": {
+      "comment": "Privacy - Bluetooth Peripheral Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The app connects to your Mi Band over Bluetooth to send turn-by-turn directions."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng kết nối với Mi Band qua Bluetooth để gửi chỉ dẫn đường."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "comment": "Privacy - Location When In Use Usage Description",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "The app uses your location to compute the route and send turn instructions to your band."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ứng dụng dùng vị trí của bạn để tính đường và gửi chỉ dẫn rẽ sang vòng tay."
+          }
+        }
+      }
+    },
+    "Quick app Vela": {
+      "shouldTranslate": false
+    }
+  },
+  "version": "1.0"
+}

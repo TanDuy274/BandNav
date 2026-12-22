@@ -1,0 +1,47 @@
+# Real Mi Fitness data: contains the pairing key and health data. NEVER commit.
+_mi-fitness-snapshot/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+
+# Build
+watch-app/dist/
+watch-app/build/
+watch-app/node_modules/
+ios-app/build/
+ios-app/DerivedData/
+.DS_Store
+
+# Local backups made before editing the iOS project
+ios-app/BandNavTest.backup-*/
+ios-app/*.zip
+
+# Xcode / Python / Node (added for the public release)
+**/xcuserdata/
+*.xcuserstate
+__pycache__/
+*.pyc
+**/node_modules/
+
+# Quick app: build output and signing keys
+watch-app/band-nav/build/
+watch-app/band-nav/dist/
+watch-app/band-nav/sign/
+*.rpk
+
+# Keys, certificates, provisioning
+*.pem
+*.p12
+*.mobileprovision
+
+# Per-machine config (Team ID, bundle prefix)
+ios-app/**/Local.xcconfig
+
+# Editor config
+.vscode/
+
+# Personal notes for Claude Code on this machine
+CLAUDE.local.md

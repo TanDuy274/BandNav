@@ -1,0 +1,116 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Cancel": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hủy"
+          }
+        }
+      }
+    },
+    "Destination": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm đến"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong"
+          }
+        }
+      }
+    },
+    "Link copied. Open Band Nav Test and tap Paste link from Maps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chép link. Mở Band Nav Test rồi bấm Dán link từ Bản đồ."
+          }
+        }
+      }
+    },
+    "No link or text": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có link hay văn bản"
+          }
+        }
+      }
+    },
+    "Open in Band Nav": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở trong Band Nav"
+          }
+        }
+      }
+    },
+    "Opening Band Nav…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang mở Band Nav…"
+          }
+        }
+      }
+    },
+    "Reading the shared content…": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang đọc nội dung chia sẻ…"
+          }
+        }
+      }
+    },
+    "Share a place from Google Maps or Apple Maps.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy chia sẻ một địa điểm từ Google Maps hoặc Apple Maps."
+          }
+        }
+      }
+    },
+    "Switched to Band Nav.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chuyển sang Band Nav."
+          }
+        }
+      }
+    },
+    "Tap the button to switch to Band Nav (it will wait for you to tap Start).": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bấm nút để chuyển sang Band Nav (sẽ chờ bạn bấm Bắt đầu)."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

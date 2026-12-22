@@ -1,0 +1,11 @@
+// Copy this file to Local.xcconfig (same folder) and fill in your own values.
+// Local.xcconfig is gitignored: do not commit it.
+//
+//   cp Local.xcconfig.example Local.xcconfig
+//
+// Team ID: Xcode > Settings > Accounts > select your account > Team ID column,
+// or developer.apple.com > Membership details (10 letters/digits).
+DEVELOPMENT_TEAM = XXXXXXXXXX
+
+// Your own bundle id prefix, e.g. com.yourname. Do not use com.example (it is not yours).
+BUNDLE_PREFIX = com.yourname

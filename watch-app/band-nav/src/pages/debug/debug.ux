@@ -1,0 +1,918 @@
+<template>
+  <div class="root">
+    <!-- Main screen -->
+    <div class="page" if="{{ mode === 'main' }}">
+      <div class="content">
+        <!-- Connection state -->
+        <text class="status {{ connected ? 'ok' : 'bad' }}">{{ statusText }}</text>
+        <text class="keepon">{{ keepText }}</text>
+        <text class="keepon">{{ backText }}</text>
+        <text class="keepon">{{ exitText }}</text>
+
+        <!-- Last message -->
+        <div class="box">
+          <text class="label">Msg {{ count }} · {{ lastTime }}</text>
+          <text class="msg">{{ lastMsg }}</text>
+        </div>
+
+        <!-- Send ping + Slide lab -->
+        <div class="row2">
+          <input class="btn-half btn-ping" type="button" value="Ping" onclick="sendPing" />
+          <input class="btn-half btn-slide" type="button" value="Slide" onclick="openSlideLab" />
+        </div>
+        <text class="result {{ resultOk ? 'ok' : 'bad' }}">{{ resultText }}</text>
+        <div class="row2">
+          <input class="btn-half btn-img" type="button" value="Image" onclick="openLab" />
+          <input class="btn-half btn-arrow" type="button" value="Arrow" onclick="openArrowLab" />
+        </div>
+        <text class="keepon">{{ imgBrief }}</text>
+        <text class="keepon">{{ stressPrev }}</text>
+      </div>
+    </div>
+
+    <!-- "Image" screen: statistics of the test image received from the iPhone -->
+    <div class="page" if="{{ mode === 'lab' }}">
+      <div class="content">
+        <text class="status {{ imgFailed ? 'bad' : 'ok' }}">{{ imgTitle }}</text>
+        <text class="line">{{ imgL1 }}</text>
+        <text class="line">{{ imgL2 }}</text>
+        <text class="line">{{ imgL3 }}</text>
+        <text class="line">{{ imgL4 }}</text>
+        <text class="line">{{ imgL5 }}</text>
+        <text class="line {{ imgFailed ? 'bad' : 'line' }}">{{ imgL6 }}</text>
+        <input class="btn" type="button" value="View image" onclick="openView" />
+        <input class="btn btn-grey" type="button" value="Back" onclick="openMain" />
+      </div>
+    </div>
+
+    <!-- "Stress test" screen (the iPhone sends img messages with a stress field). 212x400 image right at the top, caption below the image (ending before y=480). Tap the caption to go back to the main screen.
+         U: two cards A/B swap classes (like the nav page). R/S: ONE card, removed/recreated with if. N: no image card. -->
+    <div class="stress" if="{{ mode === 'stress' }}">
+      <div class="st-box" if="{{ stressKind === 'U' }}">
+        <image class="st-img {{ showA ? 'vis' : 'hid' }}" src="{{ srcA }}" oncomplete="onCompleteA" onerror="onErrorA"></image>
+        <image class="st-img {{ showA ? 'hid' : 'vis' }}" src="{{ srcB }}" oncomplete="onCompleteB" onerror="onErrorB"></image>
+      </div>
+      <div class="st-box" if="{{ stressKind === 'R' || stressKind === 'S' }}">
+        <image class="st-img" if="{{ imgOn }}" src="{{ stressSrc }}" oncomplete="onCompleteOne" onerror="onErrorOne"></image>
+      </div>
+      <div class="st-cap" onclick="openMain">
+        <text class="st-line">{{ stressL1 }}</text>
+        <text class="st-line">{{ stressL2 }}</text>
+        <text class="st-line">{{ stressL3 }}</text>
+      </div>
+    </div>
+
+    <!-- "Arrow lab" screen (prompt 37): a static background image bundled in the package + ONE PNG arrow (me_NNN, pre-rotated every 15°) running in a circle of radius 60 px,
+         a 200 ms timer changes left/top (dynamic style) and swaps the PNG by heading. Purpose: confirm on Band 10 that dynamic left/top changes are smooth and do not lag.
+         212x400 image right at the top, caption below the image (ending before y=480). Tap the caption to stop and go back to the main screen. -->
+    <div class="stress" if="{{ mode === 'arrowlab' }}">
+      <div class="st-box">
+        <image class="st-img" src="/common/lab_map.png"></image>
+        <image class="lab-me" style="left: {{ labX }}px; top: {{ labY }}px;" src="{{ labSrc }}"></image>
+      </div>
+      <div class="st-cap" onclick="stopArrowLab">
+        <text class="st-line">{{ labL1 }}</text>
+        <text class="st-line">{{ labL2 }}</text>
+        <text class="st-line">{{ labL3 }}</text>
+      </div>
+    </div>
+
+    <!-- "Slide lab" screen (prompt 38): static 212x720 image (lab_slide.png) in a 212x400 frame with overflow: hidden; a 200 ms timer changes top from -320 up to 0 then repeats (16 s/lap,
+         20 px/s); the arrow stays still at y=270. To confirm on Band 10: (1) the part of the image outside the 400 frame is clipped (the image background is GREY, the screen background BLACK: grey in the 400..480 strip
+         or at the top means NOT clipped), (2) the slide is smooth, (3) swipe right still exits. Tap the image: toggles a black cover (fallback) over the 400..520 strip.
+         Tap the caption: stop, back to the main screen. -->
+    <div class="stress" if="{{ mode === 'slidelab' }}">
+      <div class="st-box" onclick="toggleSlideCover">
+        <image class="sl-img" style="top: {{ slTop }}px;" src="/common/lab_slide.png"></image>
+        <image class="lab-me" style="left: 92px; top: 256px;" src="/common/arrows/me_000.png"></image>
+      </div>
+      <div class="sl-cover {{ slCover ? 'cv-on' : 'cv-off' }}"></div>
+      <div class="st-cap" onclick="stopSlideLab">
+        <text class="st-line">{{ slL1 }}</text>
+        <text class="st-line">{{ slL2 }}</text>
+        <text class="st-line">{{ slL3 }}</text>
+      </div>
+    </div>
+
+    <!-- Image view screen: the w×h image is centred, leaving 48 at the top / 40 at the bottom. Tap the image to go back to the statistics screen. -->
+    <div class="viewpage" if="{{ mode === 'view' }}">
+      <image class="map" style="width: {{ imgW }}px; height: {{ imgH }}px;" src="{{ imgSrc }}" oncomplete="onImgComplete" onerror="onImgError" onclick="openLab"></image>
+      <text class="cap">{{ imgCap }}</text>
+    </div>
+  </div>
+</template>
+
+<script>
+import vibrator from "@system.vibrator"
+import file from "@system.file"
+import bridge from "../../common/bridge.js"
+import { getKeepOnInfo } from "../../common/keepon.js"
+import { getViewPrefInfo } from "../../common/viewpref.js"
+import { diag } from "../../common/diag.js"
+import { createReceiver } from "../../common/imgrecv.js"
+import { saveStress, loadStress, getStressInfo } from "../../common/stresslog.js"
+import { arrowFile } from "../../common/anchor.js"
+
+const STRESS_LOAD_MS = 3500 // if the image has not completed by then, treat it as shown (does not block later frames)
+const STRESS_LIST_EVERY = 10 // every 10 frames call file.list to measure the number of files + total bytes in internal://files/
+const STRESS_GAP_MS = 30 // R/S: wait between removing the image card and recreating it
+// Arrow lab: ring centre (106, 200) on the 212x400 image, radius 60 px, 12 s per lap, 200 ms timer (like the nav page), 28 px PNG arrow
+const LAB_CX = 106
+const LAB_CY = 200
+const LAB_R = 60
+const LAB_TICK_MS = 200
+const LAB_LAP_MS = 12000
+const LAB_SIZE = 28
+const SL_TOP0 = -320 // Slide lab: top at capture time (720 image, user at y=590, arrow at y=270)
+const SL_SPEED = 20 // px/second
+
+function pad(n) {
+  return n < 10 ? "0" + n : "" + n
+}
+
+function clock(ms) {
+  const d = new Date(ms)
+  return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds())
+}
+
+export default {
+  private: {
+    connected: false,
+    statusText: "Checking...",
+    count: 0,
+    lastTime: "--:--:--",
+    lastMsg: "(none yet)",
+    resultText: "",
+    resultOk: true,
+    keepText: "keep-on: not called",
+    backText: "",
+    exitText: "",
+    // "Image" area (map image LAB)
+    mode: "main", // main | lab | view
+    imgBrief: "no image received",
+    imgTitle: "Image: none yet",
+    imgFailed: false,
+    imgL1: "",
+    imgL2: "",
+    imgL3: "",
+    imgL4: "",
+    imgL5: "",
+    imgL6: "",
+    imgSrc: "",
+    imgW: 212,
+    imgH: 260,
+    imgCap: "",
+    // "Stress test" area
+    stressKind: "U", // U | R | S | N
+    stressPrev: "",
+    stressL1: "",
+    stressL2: "",
+    stressL3: "",
+    stressSrc: "",
+    imgOn: true,
+    srcA: "",
+    srcB: "",
+    showA: true,
+    // "Arrow lab" area
+    labX: 92,
+    labY: 112,
+    labSrc: "/common/arrows/me_090.png",
+    labL1: "",
+    labL2: "",
+    labL3: "",
+    // "Slide lab" area
+    slTop: -320,
+    slCover: false,
+    slL1: "",
+    slL2: "",
+    slL3: ""
+  },
+
+  onInit() {
+    this.stLoading = "" // "" | "a" | "b" | "one": loading the image of the current frame; meanwhile new frames are dropped (imgerr busy)
+    this.stSlotShow = "b" // U: slot being shown; the next frame is written to the other slot
+    this.stWriting = ""
+    this.stAssigned = -1
+    this.stFiles = [] // files written by the test, at most 2 kept (type R is not counted because it overwrites 2 fixed names)
+    this.stSlotUri = { a: "", b: "" }
+    this.stToggle = false
+    this.stShown = 0
+    this.stStart = 0
+    this.stListFiles = -1 // latest file.list result (-1 = not measured yet)
+    this.stListBytes = -1
+    this.stListing = false
+    this.recv = createReceiver({
+      send: (obj, cb) => bridge.send(obj, cb),
+      onChange: (info) => this.onImgInfo(info),
+      nameFor: (c) => this.pickName(c),
+      // the imgok of a stress frame carries the latest measured file/byte counts (bytes is already the image size, so fbytes is used)
+      okExtra: (c) => (c.stress && this.stListFiles >= 0 ? { files: this.stListFiles, fbytes: this.stListBytes } : null)
+    })
+    loadStress((v) => {
+      this.stressPrev = v ? "Last run: type " + v.mode + " stopped at frame " + v.n + " at " + clock(v.t) + (v.files >= 0 ? " · " + v.files + " file " + (v.bytes / 1024).toFixed(0) + "KB" : "") : "Last run: none yet (" + getStressInfo() + ")"
+    })
+    this.off = bridge.subscribe({
+      onState: (s) => this.applyState(s),
+      onMessage: (m) => this.onBridgeMessage(m),
+      onError: (e) => {
+        if (e) {
+          this.resultOk = false
+          this.resultText = "Error " + e.code + ": " + e.data
+        }
+      }
+    })
+  },
+
+  onHide() {
+    this.stopLabTimer()
+    this.stopSlideTimer()
+  },
+
+  onShow() {
+    bridge.refresh()
+    this.keepText = getKeepOnInfo() + " · " + getViewPrefInfo() // result of the latest setKeepScreenOn / storage calls (made by the nav page)
+    this.showBack()
+  },
+
+  // The debug page does NOT block onBackPress: it only counts, the system goes back to the nav page by default.
+  onBackPress() {
+    diag.debugBack += 1
+    console.log("debug onBackPress count " + diag.debugBack)
+  },
+
+  showBack() {
+    this.backText = "onBackPress: nav " + diag.navBack + ", debug " + diag.debugBack + " times (count only, not blocking)"
+    this.exitText = diag.exitInfo ? "exit: " + diag.exitInfo : ""
+  },
+
+  onDestroy() {
+    if (this.off) this.off()
+    if (this.imgTimer) clearTimeout(this.imgTimer)
+    if (this.stTimer) clearTimeout(this.stTimer)
+    if (this.stGap) clearTimeout(this.stGap)
+    this.stopLabTimer()
+    this.stopSlideTimer()
+  },
+
+  applyState(s) {
+    if (s === bridge.STATE.CONNECTED) {
+      this.connected = true
+      this.statusText = "Connected"
+      // interconnect just opened (including after the iPhone reset the connection in the Stress test lab): tell the iPhone the page is ready
+      bridge.send({ t: "hi" }, (r) => {
+        if (!r.ok) console.log("debug send hi error: " + JSON.stringify(r))
+      })
+    } else if (s === bridge.STATE.DISCONNECTED) {
+      this.connected = false
+      this.statusText = "Not connected"
+    }
+  },
+
+  onBridgeMessage(m) {
+    // Image message (t = "img"): no vibration, does not overwrite the "last message" (base64 chunk of several KB)
+    if (m.json && m.json.t === "img") {
+      this.recv.handle(m.json)
+      return
+    }
+    this.count = m.count
+    this.lastTime = clock(m.at)
+    this.lastMsg = typeof m.raw === "string" ? m.raw : JSON.stringify(m.raw)
+    // vibrate({mode}) is supported on Band 10; start/stop is not
+    vibrator.vibrate({ mode: "short" })
+  },
+
+  // ---------- "Arrow lab" ----------
+  // The arrow runs in a circle (the angle follows REAL time, so if the timer is late the arrow jumps instead of slowing down). Every tick changes left/top (dynamic style)
+  // and swaps the PNG by travel direction (tangent, rounded to 15°). Statistics: ticks per second, gap between two ticks (average, max) over the last ~5 seconds.
+  openArrowLab() {
+    this.mode = "arrowlab"
+    this.labT0 = Date.now()
+    this.labLast = 0
+    this.labTicks = 0
+    this.labGaps = [] // { at, gap } of the last ~5 s
+    this.labShown = 0
+    this.labTick()
+  },
+
+  labTick() {
+    this.labTimer = null
+    if (this.mode !== "arrowlab") return
+    const now = Date.now()
+    if (this.labLast) {
+      this.labGaps.push({ at: now, gap: now - this.labLast })
+      while (this.labGaps.length && now - this.labGaps[0].at > 5000) this.labGaps.shift()
+    }
+    this.labLast = now
+    this.labTicks += 1
+    const ang = (((now - this.labT0) % LAB_LAP_MS) / LAB_LAP_MS) * 360 // 0 = top of the ring, increasing clockwise
+    const rad = (ang * Math.PI) / 180
+    const x = LAB_CX + LAB_R * Math.sin(rad)
+    const y = LAB_CY - LAB_R * Math.cos(rad)
+    this.labX = Math.round(x - LAB_SIZE / 2)
+    this.labY = Math.round(y - LAB_SIZE / 2)
+    this.labSrc = arrowFile(ang + 90) // travel direction = tangent
+    if (this.labGaps.length >= 2 && this.labTicks % 5 === 0) {
+      let sum = 0
+      let max = 0
+      for (let k = 0; k < this.labGaps.length; k++) {
+        sum += this.labGaps[k].gap
+        if (this.labGaps[k].gap > max) max = this.labGaps[k].gap
+      }
+      const avg = sum / this.labGaps.length
+      this.labL1 = "tick " + this.labTicks + " · " + (1000 / avg).toFixed(1) + "/s"
+      this.labL2 = "tick gap avg " + Math.round(avg) + " ms · max " + max + " ms"
+      this.labL3 = "lap " + Math.floor((now - this.labT0) / LAB_LAP_MS) + " · angle " + Math.round(ang) + "° · tap to stop"
+    } else if (this.labTicks === 1) {
+      this.labL1 = "running (timer " + LAB_TICK_MS + " ms)"
+      this.labL2 = "radius " + LAB_R + " px, 12 s/lap"
+      this.labL3 = "tap to stop"
+    }
+    this.labTimer = setTimeout(() => this.labTick(), LAB_TICK_MS)
+  },
+
+  stopSlideTimer() {
+    if (this.slTimer) {
+      clearTimeout(this.slTimer)
+      this.slTimer = null
+    }
+  },
+
+  stopLabTimer() {
+    if (this.labTimer) {
+      clearTimeout(this.labTimer)
+      this.labTimer = null
+    }
+  },
+
+  stopArrowLab() {
+    this.stopLabTimer()
+    this.mode = "main"
+  },
+
+  // ---------- "Slide lab" (prompt 38) ----------
+  // top follows REAL time: -320 + (seconds * 20 mod 320): climbs to 0 then jumps back to -320 (16 s/lap). Every 200 ms top changes by ~4 px.
+  openSlideLab() {
+    this.mode = "slidelab"
+    this.slTop = SL_TOP0
+    this.slCover = false
+    this.slT0 = Date.now()
+    this.slLast = 0
+    this.slTicks = 0
+    this.slGaps = []
+    this.slTick()
+  },
+
+  slTick() {
+    this.slTimer = null
+    if (this.mode !== "slidelab") return
+    const now = Date.now()
+    if (this.slLast) {
+      this.slGaps.push({ at: now, gap: now - this.slLast })
+      while (this.slGaps.length && now - this.slGaps[0].at > 5000) this.slGaps.shift()
+    }
+    this.slLast = now
+    this.slTicks += 1
+    const run = ((now - this.slT0) / 1000) * SL_SPEED
+    const top = SL_TOP0 + Math.round(run % (0 - SL_TOP0))
+    this.slTop = top
+    if (this.slTicks === 1) {
+      this.slL1 = "running (timer " + LAB_TICK_MS + " ms)"
+      this.slL2 = "top " + top + " · tap image: toggle cover"
+      this.slL3 = "tap here to stop"
+    } else if (this.slGaps.length >= 2 && this.slTicks % 5 === 0) {
+      let sum = 0
+      let max = 0
+      for (let k = 0; k < this.slGaps.length; k++) {
+        sum += this.slGaps[k].gap
+        if (this.slGaps[k].gap > max) max = this.slGaps[k].gap
+      }
+      const avg = sum / this.slGaps.length
+      this.slL1 = "tick " + this.slTicks + " · " + (1000 / avg).toFixed(1) + "/s · TB " + Math.round(avg) + " max " + max + " ms"
+      this.slL2 = "top " + top + " · cover " + (this.slCover ? "ON" : "off") + " (tap image)"
+      this.slL3 = "tap here to stop"
+    }
+    this.slTimer = setTimeout(() => this.slTick(), LAB_TICK_MS)
+  },
+
+  toggleSlideCover() {
+    this.slCover = !this.slCover
+  },
+
+  stopSlideLab() {
+    if (this.slTimer) {
+      clearTimeout(this.slTimer)
+      this.slTimer = null
+    }
+    this.mode = "main"
+  },
+
+  // ---------- "Image" area ----------
+  openLab() {
+    this.mode = "lab"
+  },
+
+  openMain() {
+    this.mode = "main"
+  },
+
+  openView() {
+    if (this.imgSrc) this.mode = "view"
+  },
+
+  // The "Back" button (onBackPress) still follows the system default; here only the screen changes while viewing the image/statistics.
+  // ---------- "Stress test" ----------
+  // Picks the file name for the frame being received. Ordinary message (image lab): map_<id> as before. While the previous frame image is loading (U/R/S): null = drop the frame (imgerr busy).
+  pickName(c) {
+    if (!c.stress) return "map_" + c.id
+    if (c.stress === "N2") return "stress" // overwrites ONE fixed name stress.jpg, no delete
+    if (c.stress.charAt(0) === "N") return "map_" + c.id // N, N0, N1: not shown, not blocked by image loading
+    if (this.stLoading) return null
+    if (c.stress === "R") {
+      this.stToggle = !this.stToggle
+      return this.stToggle ? "map_a" : "map_b" // only two names, overwritten
+    }
+    if (c.stress === "U") this.stWriting = this.stSlotShow === "a" ? "b" : "a"
+    return "map_" + c.id
+  },
+
+  stressText(info) {
+    this.stressL1 = "type " + this.stressKind + " · frame " + info.sn + " (shown " + this.stShown + ")"
+    this.stressL2 = info.bytes >= 0 ? (info.bytes / 1024).toFixed(1) + "KB · total " + info.totalMs + "ms" : "receiving " + info.got + "/" + info.n
+    const min = this.stStart ? Math.floor((Date.now() - this.stStart) / 60000) : 0
+    const listed = this.stListFiles >= 0 ? this.stListFiles + " file " + (this.stListBytes / 1024).toFixed(0) + "KB" : info.phase
+    this.stressL3 = min + " min · " + (info.err ? info.err : listed)
+  },
+
+  // Records a finished frame: saves stress_last (with the latest file/byte counts), re-measures file.list every 10 frames.
+  stCount(sn) {
+    this.stShown = sn
+    saveStress(this.stressKind, sn, this.stListFiles, this.stListBytes)
+    if (sn % STRESS_LIST_EVERY === 0) this.stList()
+  },
+
+  stList() {
+    if (this.stListing) return
+    this.stListing = true
+    try {
+      file.list({
+        uri: "internal://files/",
+        success: (data) => {
+          this.stListing = false
+          const list = data && data.fileList ? data.fileList : []
+          let bytes = 0
+          for (let k = 0; k < list.length; k++) bytes += list[k] && typeof list[k].length === "number" ? list[k].length : 0
+          this.stListFiles = list.length
+          this.stListBytes = bytes
+          this.stressText(this.recv.info)
+        },
+        fail: (data, code) => {
+          this.stListing = false
+          console.log("stress file.list error " + code + " " + JSON.stringify(data))
+        }
+      })
+    } catch (e) {
+      this.stListing = false
+      console.log("stress file.list exception " + String(e))
+    }
+  },
+
+  stressInfo(info) {
+    if (this.mode !== "stress" || this.stressKind !== info.stress) {
+      this.stressKind = info.stress
+      this.mode = "stress"
+      if (!this.stStart) this.stStart = Date.now()
+    }
+    this.stressText(info)
+    if (info.finished !== info.id || info.id === this.stAssigned || info.err) return // info.finished: the frame is done (including N0/N1 which have no uri)
+    this.stAssigned = info.id
+    const kind = info.stress
+    if (kind.charAt(0) === "N") {
+      // image not shown. N: delete the old file (keep the newest). N0/N1: no file. N2: overwrites stress.jpg, no delete.
+      if (kind === "N") {
+        this.stFiles.push(info.uri)
+        this.stDrop(1)
+      }
+      this.stCount(info.sn)
+      this.stressText(info)
+      return
+    }
+    if (kind !== "R") this.stFiles.push(info.uri)
+    if (kind === "U") {
+      this.stLoading = this.stWriting
+      this.stSlotUri[this.stWriting] = info.uri
+      this.stArm(this.stLoading)
+      if (this.stWriting === "a") this.srcA = info.uri
+      else this.srcB = info.uri
+    } else {
+      // R/S: remove the image card, wait a moment, assign src, then recreate the card
+      this.stLoading = "one"
+      this.stArm("one")
+      this.imgOn = false
+      if (this.stGap) clearTimeout(this.stGap)
+      this.stGap = setTimeout(() => {
+        this.stGap = null
+        this.stressSrc = info.uri
+        this.imgOn = true
+      }, STRESS_GAP_MS)
+    }
+  },
+
+  stArm(slot) {
+    if (this.stTimer) clearTimeout(this.stTimer)
+    this.stTimer = setTimeout(() => {
+      this.stTimer = null
+      if (this.stLoading === slot) this.stDone(slot, "no complete seen")
+    }, STRESS_LOAD_MS)
+  },
+
+  // Frame shown (complete or expired): swap classes (U), clean old files, save stress_last, unlock the next frame.
+  stDone(slot, note) {
+    if (this.stTimer) {
+      clearTimeout(this.stTimer)
+      this.stTimer = null
+    }
+    this.stLoading = ""
+    if (slot === "a" || slot === "b") {
+      this.stSlotShow = slot
+      this.showA = slot === "a"
+    }
+    const sn = this.recv.info.sn
+    this.stCount(sn)
+    this.stDrop(this.stressKind === "U" ? 2 : 1)
+    if (note) console.log("stress " + this.stressKind + " #" + sn + ": " + note)
+    this.recv.shown("")
+    this.stressText(this.recv.info)
+  },
+
+  // Delete the old files of the test, keeping only the newest `keep` files
+  stDrop(keep) {
+    while (this.stFiles.length > keep) this.recv.remove(this.stFiles.shift())
+  },
+
+  onCompleteA() {
+    if (this.stLoading === "a") this.stDone("a", "")
+  },
+
+  onCompleteB() {
+    if (this.stLoading === "b") this.stDone("b", "")
+  },
+
+  onCompleteOne() {
+    if (this.stLoading === "one") this.stDone("one", "")
+  },
+
+  onErrorA() {
+    if (this.stLoading === "a") this.stFail("a")
+  },
+
+  onErrorB() {
+    if (this.stLoading === "b") this.stFail("b")
+  },
+
+  onErrorOne() {
+    if (this.stLoading === "one") this.stFail("one")
+  },
+
+  stFail(slot) {
+    console.log("stress " + this.stressKind + ": <image> reported error in " + slot)
+    this.stressL3 = "image reported error (frame " + this.recv.info.sn + ")"
+    this.stDone(slot, "error") // still save the marker to know how far it got
+  },
+
+  onImgInfo(info) {
+    if (info.stress) {
+      this.stressInfo(info)
+      return
+    }
+    const kb = info.bytes >= 0 ? (info.bytes / 1024).toFixed(1) + "KB" : "?"
+    this.imgFailed = !!info.err
+    this.imgTitle = "Image #" + info.id
+    this.imgL1 = info.fmt + " " + info.w + "x" + info.h + " · " + kb + (info.bytes >= 0 ? " (" + info.bytes + "B)" : "")
+    this.imgL2 = "chunk " + info.got + "/" + info.n + " · " + info.phase
+    this.imgL3 = "base64 decode: " + (info.decodeMs >= 0 ? info.decodeMs + " ms" : "-")
+    this.imgL4 = "file write: " + (info.writeMs >= 0 ? info.writeMs + " ms" : "-") + " · total " + (info.totalMs >= 0 ? info.totalMs + " ms" : "-")
+    this.imgL5 = info.uri ? info.uri.replace("internal://", "") : "(no file yet)"
+    this.imgL6 = info.err ? info.err : this.showNote || ""
+    this.imgBrief = "#" + info.id + " " + info.got + "/" + info.n + " " + info.phase
+    // written -> switch to the image view screen by itself and assign src
+    if (info.where && info.uri && info.uri !== this.shownUri && !info.err) {
+      this.shownUri = info.uri
+      this.showImage(info)
+    }
+  },
+
+  showImage(info) {
+    this.imgW = info.w
+    this.imgH = info.h
+    this.imgSrc = info.uri
+    this.imgCap = info.where + " " + info.fmt + " · src assigned"
+    this.showNote = "show " + info.where + ": src assigned, waiting for complete"
+    this.mode = "view"
+    if (this.imgTimer) clearTimeout(this.imgTimer)
+    // If the runtime reports neither complete nor error, after 4 seconds it is recorded as "src assigned"
+    this.imgTimer = setTimeout(() => {
+      this.imgTimer = null
+      this.showNote = "show " + info.where + ": src assigned (no complete seen after 4 seconds)"
+      this.imgL6 = this.showNote
+      this.recv.shown("(no complete)")
+    }, 4000)
+  },
+
+  onImgComplete(e) {
+    if (this.imgTimer) {
+      clearTimeout(this.imgTimer)
+      this.imgTimer = null
+    }
+    const d = e && e.detail ? e.detail : e
+    const w = d && d.width
+    const h = d && d.height
+    const where = this.recv.info.where
+    this.showNote = "show " + where + ": complete " + w + "x" + h
+    this.imgCap = where + " " + this.recv.info.fmt + " complete " + w + "x" + h
+    this.imgL6 = this.showNote
+    // the files of the PREVIOUS image are deleted once the new image is shown (shown() clears the queue)
+    if (this.prevUri && this.prevUri !== this.recv.info.uri) this.recv.rememberForDelete(this.prevUri)
+    this.prevUri = this.recv.info.uri
+    this.recv.shown("complete " + w + "x" + h)
+  },
+
+  onImgError() {
+    if (this.imgTimer) {
+      clearTimeout(this.imgTimer)
+      this.imgTimer = null
+    }
+    const where = this.recv.info.where
+    this.showNote = "show " + where + ": error"
+    this.imgCap = where + " error"
+    this.recv.showFailed((uri) => {
+      if (uri) {
+        this.shownUri = uri
+        this.showImage(this.recv.info)
+      } else {
+        this.imgL6 = this.recv.info.err
+        this.imgFailed = true
+      }
+    })
+  },
+
+  sendPing() {
+    this.resultOk = true
+    this.resultText = "Sending..."
+    bridge.send({ type: "ping", t: Date.now() }, (r) => {
+      if (r.ok) {
+        this.resultOk = true
+        this.resultText = "success"
+      } else {
+        this.resultOk = false
+        // The runtime may call fail with a single object -> r.code is undefined, the code is in r.data.code
+        let code = r.code
+        if (code === undefined && r.data && typeof r.data === "object") code = r.data.code
+        let detail
+        try {
+          detail = JSON.stringify(r.data)
+        } catch (e) {
+          detail = String(r.data)
+        }
+        this.resultText = "fail " + code + ": " + detail
+      }
+    })
+  }
+}
+</script>
+
+<style>
+.root {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+}
+
+.viewpage {
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 0px 40px 0px;
+  background-color: #000000;
+}
+
+.map {
+  background-color: #1c1c1e;
+}
+
+.cap {
+  width: 212px;
+  margin-top: 4px;
+  font-size: 18px;
+  color: #cfcfcf;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.stress {
+  width: 212px;
+  height: 520px;
+  background-color: #000000;
+}
+
+.st-box {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 400px;
+  overflow: hidden;
+  background-color: #1c1c1e;
+}
+
+.st-img {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 400px;
+}
+
+.vis {
+  opacity: 1;
+}
+
+.hid {
+  opacity: 0;
+}
+
+.st-cap {
+  position: absolute;
+  left: 10px;
+  top: 404px;
+  width: 192px;
+  height: 72px;
+  flex-direction: column;
+}
+
+.st-line {
+  width: 192px;
+  font-size: 18px;
+  color: #cfcfcf;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.line {
+  width: 192px;
+  margin-top: 4px;
+  font-size: 20px;
+  color: #ffffff;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+
+.btn-img {
+  background-color: #6b4cff;
+}
+
+.row2 {
+  width: 192px;
+  margin-top: 8px;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.btn-half {
+  width: 94px;
+  height: 52px;
+  border-radius: 26px;
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.btn-arrow {
+  background-color: #00897b;
+}
+
+.btn-ping {
+  background-color: #1e6bff;
+}
+
+.btn-slide {
+  background-color: #c2185b;
+}
+
+/* Slide lab: 212x720 image in the st-box frame (400, overflow hidden); a black fallback cover over the 400..520 strip (class pair cv-on/cv-off), below the caption. */
+.sl-img {
+  position: absolute;
+  left: 0px;
+  width: 212px;
+  height: 720px;
+}
+
+.sl-cover {
+  position: absolute;
+  left: 0px;
+  top: 400px;
+  width: 212px;
+  height: 120px;
+  background-color: #000000;
+}
+
+.cv-on {
+  opacity: 1;
+}
+
+.cv-off {
+  opacity: 0;
+}
+
+.lab-me {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+}
+
+.btn-grey {
+  background-color: #3a3a3c;
+}
+
+.page {
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 10px 40px 10px;
+  background-color: #000000;
+}
+
+.content {
+  width: 192px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The debug page has no open/close effect. */
+.status {
+  font-size: 28px;
+  text-align: center;
+}
+
+.ok {
+  color: #3ddc84;
+}
+
+.bad {
+  color: #ff5252;
+}
+
+.keepon {
+  width: 192px;
+  margin-top: 4px;
+  font-size: 18px;
+  color: #cfcfcf;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+
+.box {
+  width: 192px;
+  margin-top: 6px;
+  padding: 8px;
+  flex-direction: column;
+  border-radius: 16px;
+  background-color: #1c1c1e;
+}
+
+.label {
+  font-size: 18px;
+  color: #9a9a9a;
+  lines: 1;
+}
+
+.msg {
+  margin-top: 4px;
+  font-size: 22px;
+  color: #ffffff;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.btn {
+  width: 192px;
+  height: 52px;
+  margin-top: 8px;
+  border-radius: 26px;
+  background-color: #1e6bff;
+  font-size: 26px;
+  color: #ffffff;
+}
+
+.result {
+  width: 192px;
+  margin-top: 4px;
+  font-size: 18px;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+</style>

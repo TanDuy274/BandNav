@@ -1,0 +1,12 @@
+// Shared settings (committed). Put your own values in Local.xcconfig.
+// See Local.xcconfig.example.
+
+// Apple Developer Team ID (a Personal Team works too). Empty = Xcode asks you to pick a team.
+DEVELOPMENT_TEAM =
+
+// Bundle id prefix. App = $(BUNDLE_PREFIX).BandNavTest, Share Extension = $(BUNDLE_PREFIX).BandNavTest.share.
+// Change it to your own prefix: bundle ids are globally unique.
+BUNDLE_PREFIX = com.example
+
+// Must come AFTER the defaults above so that Local.xcconfig can override them.
+#include? "Local.xcconfig"

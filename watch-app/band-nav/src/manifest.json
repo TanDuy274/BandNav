@@ -1,0 +1,52 @@
+{
+  "package": "com.tanduy.bandnav",
+  "name": "Band Nav",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minPlatformVersion": 1000,
+  "icon": "/common/logo.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.interconnect"
+    },
+    {
+      "name": "system.vibrator"
+    },
+    {
+      "name": "system.brightness"
+    },
+    {
+      "name": "system.app"
+    },
+    {
+      "name": "system.file"
+    },
+    {
+      "name": "system.storage"
+    }
+  ],
+  "display": {
+    "backgroundColor": "#000000"
+  },
+  "config": {
+    "logLevel": "log",
+    "designWidth": "device-width"
+  },
+  "router": {
+    "entry": "pages/nav",
+    "pages": {
+      "pages/nav": {
+        "component": "nav"
+      },
+      "pages/debug": {
+        "component": "debug"
+      }
+    }
+  }
+}

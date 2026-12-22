@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>The app connects to your Mi Band over Bluetooth to send turn-by-turn directions.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>The app connects to your Mi Band over Bluetooth to send turn-by-turn directions.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>The app uses your location to compute the route and send turn instructions to your band.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(BUNDLE_PREFIX).BandNavTest.link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>bandnav</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Quick app Vela (.rpk)</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>$(BUNDLE_PREFIX).BandNavTest.rpk</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>$(BUNDLE_PREFIX).BandNavTest.rpk</string>
+			<key>UTTypeDescription</key>
+			<string>Quick app Vela</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>rpk</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>bluetooth-central</string>
+	</array>
+</dict>
+</plist>

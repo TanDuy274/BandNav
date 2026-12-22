@@ -1,0 +1,1360 @@
+<template>
+  <div class="page">
+    <!-- Content block (not .page): page-enter effect fading in + scaling 0.92 -> 1. The banner (absolute) sits outside this block. -->
+    <div class="content" if="{{ !mapOn }}">
+    <!-- Small status line at the top. Tap it to open the debug page. -->
+    <div class="topbar" onclick="openDebug">
+      <text class="conn {{ connected ? 'c-ok' : 'c-bad' }}">{{ connected ? L.connected : L.disconnected }}</text>
+    </div>
+
+    <!-- Waiting: no message yet, after end, or state routing/reroute/nogps while there is no instruction -->
+    <div class="center" if="{{ screen === 'wait' }}">
+      <text class="wait-title">{{ waitTitle }}</text>
+      <text class="wait-hint">{{ waitHint }}</text>
+    </div>
+
+    <!-- Navigating -->
+    <div class="nav {{ dim ? 'dim' : 'bright' }}" if="{{ screen === 'nav' }}" onclick="toggleView">
+      <div class="arrow-box {{ arrowAnim }}">
+        <image class="arrow" src="{{ arrowSrc }}"></image>
+        <text class="ex-num" if="{{ exText }}">{{ exText }}</text>
+      </div>
+      <div class="dist-row">
+        <text class="dist-num {{ near ? 'near' : 'far' }}">{{ distNum }}</text>
+        <text class="dist-unit">{{ distUnit }}</text>
+      </div>
+      <text class="road">{{ roadText }}</text>
+      <div class="then" if="{{ nextSrc }}">
+        <text class="then-label">{{ L.then }}</text>
+        <image class="then-arrow" src="{{ nextSrc }}"></image>
+      </div>
+      <text class="foot {{ footSmall ? 'foot-s' : 'foot-l' }}">{{ footText }}</text>
+      <text class="mapwait" if="{{ waitMap }}">{{ L.waitMap }}</text>
+    </div>
+
+    <!-- Arrived -->
+    <div class="nav {{ dim ? 'dim' : 'bright' }}" if="{{ screen === 'arrive' }}">
+      <image class="arrow" src="/common/arrows/arrive.png"></image>
+      <text class="arrive-title">{{ L.arrived }}</text>
+      <text class="road">{{ roadText }}</text>
+    </div>
+
+    <!-- Small Stop button at the bottom of the screen (text mode) -->
+    <div class="stop {{ stopArmed ? 'stop-armed' : 'stop-idle' }}" if="{{ screen !== 'wait' }}" onclick="stopNav">
+      <text class="stop-text {{ stopArmed ? 'stop-text-armed' : 'stop-text-idle' }}">{{ stopArmed ? L.stopArmed : L.stop }}</text>
+    </div>
+
+    <!-- Exit button: only on the wait and arrive screens (not on the nav screen to avoid accidental taps). A fallback exit if swipe-right does not work. -->
+    <div class="exit" if="{{ screen !== 'nav' }}" onclick="exitApp">
+      <text class="exit-text">{{ L.exit }}</text>
+    </div>
+
+    </div>
+
+    <!-- MAP MODE. Two stacked image cards (A/B): a new background image is written to the file of the hidden slot, and only when it has loaded (complete) are the vis/hid classes swapped.
+         The image box is present when the user has chosen the map (even before an image exists: then it is pushed off screen so the image can still load).
+         Background image 212x720, imgbox 212x400 with overflow: hidden: the arrow STAYS STILL at y=270 (me_NNN.png pre-rotated every 15°), the image slides below it
+         via a dynamic top (topA/topB = panTopY(y) of the image being shown). The solid black .mapui card (bottom) is on top, so it also covers any overflowing image if overflow does not clip. -->
+    <div class="imgbox {{ mapOn ? 'ib-on' : 'ib-off' }}" if="{{ wantMap }}">
+      <image class="mapimg {{ showA ? 'vis' : 'hid' }}" style="top: {{ topA }}px;" src="{{ srcA }}" oncomplete="onCompleteA" onerror="onErrorA"></image>
+      <image class="mapimg {{ showA ? 'hid' : 'vis' }}" style="top: {{ topB }}px;" src="{{ srcB }}" oncomplete="onCompleteB" onerror="onErrorB"></image>
+      <image class="me {{ posLost ? 'me-dim' : 'me-on' }}" if="{{ meShow }}" style="left: {{ meX }}px; top: {{ meY }}px;" src="{{ meSrc }}"></image>
+    </div>
+
+    <!-- Map UI layer: clock, Stop button, bottom card. Tapping anywhere switches back to text (except the Stop button). No child element is wider than 192px. -->
+    <div class="mapui" if="{{ mapOn }}" onclick="toggleView">
+      <div class="clock-row">
+        <div class="clock-pill">
+          <text class="clock">{{ clock }}</text>
+        </div>
+      </div>
+      <div class="lostpos {{ posLost ? 'lp-on' : 'lp-off' }}">
+        <text class="lostpos-text">{{ L.posLost }}</text>
+      </div>
+      <div class="stop-map {{ stopArmed ? 'sm-armed' : 'sm-idle' }}" onclick="stopNav">
+        <text class="sm-text">{{ stopArmed ? L.tapAgain : L.stop }}</text>
+      </div>
+      <div class="card {{ dim ? 'dim' : 'bright' }}">
+        <div class="card-row">
+          <image class="c-arrow" src="{{ smallSrc }}"></image>
+          <text class="c-num {{ near ? 'near' : 'far' }}">{{ distNum }}</text>
+          <text class="c-unit">{{ distUnit }}</text>
+        </div>
+        <text class="c-road">{{ roadText }}</text>
+        <text class="c-foot">{{ mapFoot }}</text>
+      </div>
+    </div>
+
+    <!-- Banner (state / signal lost) -->
+    <div class="banner {{ mapOn ? 'bn-map' : 'bn-text' }} {{ bannerBad ? 'b-bad' : 'b-info' }}" if="{{ bannerText }}">
+      <text class="banner-text {{ bannerBad ? 'bt-bad' : 'bt-info' }}">{{ bannerText }}</text>
+    </div>
+
+  </div>
+</template>
+
+<script>
+import app from "@system.app"
+import router from "@system.router"
+import vibrator from "@system.vibrator"
+import bridge from "../../common/bridge.js"
+import { setKeepOn } from "../../common/keepon.js"
+import { diag } from "../../common/diag.js"
+import { createReceiver } from "../../common/imgrecv.js"
+import { loadView, saveView } from "../../common/viewpref.js"
+import { setLang, strings } from "../../common/strings.js"
+import { project, arrowAngle, needNew, panTopY, arrowBox, arrowFile, advance } from "../../common/anchor.js"
+
+// true: the AIoT-IDE emulator has no interconnect -> load a sample message every 3s. MUST be false when packaging.
+const DEMO = false
+
+const ARROWS = [
+  "straight", "slight-left", "left", "sharp-left",
+  "slight-right", "right", "sharp-right", "uturn", "roundabout", "arrive"
+]
+const WATCH_MS = 2000 // period of the check for lost signal / lost position / image request / clock
+// Map "sparse background image + arrow moved in place" (prompt 37): there is no "image > 15 s is stale" limit any more; the background image stays until a new one arrives.
+const ME_TICK_MS = 200 // arrow move tick (dead-reckoning)
+const ME_SIZE = 28 // size of the position arrow PNG (px)
+const DR_MAX_MS = 1500 // dead-reckoning for at most this long after the last pos message, then stand still
+const POS_LOST_MS = 10000 // no pos for longer than this -> dim the arrow + show "position lost"
+const MAPREQ_MS = 3000 // if there is no new background image after 3 s, ask (mapreq), and never ask more than once per 3 s
+const MAP_LOAD_MS = 3500 // if an image loaded into the hidden slot shows no complete after this long, treat it as shown
+// One file name per frame, map_<id>.jpg: Band 10 keeps a loaded image BY URI; overwriting the same name and reassigning (even via src="") does not change the image
+// (real run 22:09, docs/findings.md). At most 2 files are kept: the one being shown + the one just replaced; older files are deleted after the new frame is shown.
+const LOST_MS = 25000 // no message for this long while navigating -> report signal lost
+const HI_GAP_MS = 1000 // do not send "hi" in bursts
+const STATE_KEYS = ["routing", "reroute", "nogps"] // state messages whose text comes from strings.js (key = the state name)
+
+function pad(n) {
+  return n < 10 ? "0" + n : "" + n
+}
+
+// Length -> { num, unit }: < 1000 m is rounded to an integer, from 1 km a decimal separator is used (dec: "." or ",").
+function fmtLen(meters, dec) {
+  const m = Number(meters)
+  if (!isFinite(m) || m < 0) return { num: "--", unit: "m" }
+  const r = Math.round(m)
+  if (r < 1000) return { num: "" + r, unit: "m" }
+  const km = m / 1000
+  const s = km >= 100 ? "" + Math.round(km) : km.toFixed(1)
+  return { num: dec === "," ? s.replace(".", ",") : s, unit: "km" }
+}
+
+function arrowName(m) {
+  return ARROWS.indexOf(m) >= 0 ? m : "straight" // unknown m -> straight
+}
+
+export default {
+  private: {
+    connected: false,
+    screen: "wait", // wait | nav | arrive
+    L: strings(), // UI strings of the current language (strings.js); replaced when the iPhone sends cfg.lang
+    waitTitle: strings().waitTitle,
+    waitHint: strings().waitHint,
+    arrowSrc: "/common/arrows/straight.png",
+    distNum: "",
+    distUnit: "m",
+    near: false,
+    roadText: "",
+    nextSrc: "",
+    footText: "",
+    footSmall: false,
+    exText: "",
+    stopArmed: false,
+    dim: false,
+    arrowAnim: "", // "" at first; every time the maneuver changes it toggles pop-a <-> pop-b (attached/changed after render so it runs)
+    bannerText: "",
+    bannerBad: false,
+    // map mode
+    viewMode: "text", // current choice: "text" | "map"
+    wantMap: false, // viewMode === "map" and on the nav screen: the image box is present
+    mapOn: false, // the map is being SHOWN: wantMap and a background image has finished showing (the image stays until a new one arrives, no 15 s limit)
+    waitMap: false, // map chosen but no background image yet -> text screen + the "Waiting for map…" line
+    meShow: false, // the image being shown has an anchor -> show the position arrow
+    topA: -320, // top of the background image in slot A/B (212x720 image sliding under the 400 frame: top = ARROW_Y - y, clamped to [-320, 0])
+    topB: -320,
+    meX: 0, // left/top of the arrow card (half the size already subtracted; normally still at top 256, only moves up when the image has no room left to slide)
+    meY: 0,
+    meSrc: "/common/arrows/me_000.png",
+    posLost: false, // no pos for over 10 s: dimmed arrow + "position lost" text
+    showA: true, // slot A is shown (slot B when false): always use the PAIR of vis/hid classes, never remove a class
+    srcA: "",
+    srcB: "",
+    clock: "--:--",
+    smallSrc: "/common/arrows/small/straight.png",
+    mapFoot: ""
+  },
+
+  onInit() {
+    this.dead = false
+    this.lastI = null // i of the most recently shown nav message
+    this.resetSeq = true // true: the next nav message is accepted regardless of i (after hi/end/stop)
+    this.hasNav = false
+    this.lost = false
+    this.stateBanner = ""
+    this.stateKey = "" // state name / text behind the banner or the wait title, kept so a language change can redraw it
+    this.stateTxt = ""
+    this.waitIdle = true // wait screen shows the idle title + hint (not a state text)
+    this.navJ = null // latest nav message, to redraw its numbers when the language changes
+    this.lastMsgAt = 0
+    this.lastHiAt = 0
+    this.demoStep = 0
+    this.demoI = 0
+    this.userChose = false // the user chose on the band (saved): cfg view from the iPhone is ignored
+    this.mapAt = 0 // when the latest map image finished showing
+    this.anchor = null // anchor of the image BEING SHOWN (valid only once that image is shown: until then the arrow still uses the old anchor)
+    this.slotAnchor = { a: null, b: null } // anchor of the file attached to each slot, waiting for that slot to show (complete)
+    this.pos = null // latest pos message: { lat, lng, brg, spd, at }
+    this.reqAt = 0 // when the latest mapreq was sent
+    this.badSince = 0 // when the arrow started to be in the "needs a new image" state (0 = fine)
+    this.wantSince = 0 // when the map was chosen with no background image yet (to send mapreq none)
+    this.visible = true // the page is visible (the arrow timer only runs while visible)
+    this.meTimer = null
+    this.showSlot = "" // slot being shown: "a" | "b" | "" (none yet)
+    this.writingSlot = "" // slot whose file was just written
+    this.loading = "" // slot loading a new image (waiting for complete)
+    this.assignedId = -1
+    this.slotUri = { a: "", b: "" } // file attached to each slot
+    this.written = [] // every map_* file written and not yet deleted
+    this.loadTimer = null
+    this.recv = createReceiver({
+      send: (obj, cb) => bridge.send(obj, cb),
+      monotonic: true,
+      nameFor: (c) => this.pickName(c),
+      onChange: (info) => this.onImgInfo(info)
+    })
+    this.recv.sweep([]) // page open: clean up map_* files left over from the last run
+    loadView((v) => {
+      if (this.dead || !v) return
+      this.userChose = true
+      this.setViewMode(v)
+      this.sendView()
+    })
+    if (DEMO) {
+      this.connected = true
+      this.runDemo()
+    } else {
+      this.off = bridge.subscribe({
+        onState: (s) => this.applyState(s),
+        onMessage: (m) => this.onBridgeMessage(m)
+      })
+    }
+    this.watch()
+  },
+
+  onShow() {
+    // Shown/shown again (including coming back from the debug page): tell the iPhone to resend the current instruction
+    this.visible = true
+    if (!DEMO && bridge.getState() === bridge.STATE.CONNECTED) {
+      this.sendView()
+      this.sendHi()
+    }
+    this.syncKeepOn()
+    this.refreshView() // restart the arrow timer if on the map
+  },
+
+  onHide() {
+    this.visible = false
+    this.clearTimer("meTimer") // the arrow timer stops when the page is hidden
+    setKeepOn(false)
+  },
+
+  // Swipe right / back button: ONLY counts for the debug page, does NOT return true -> the system exits/goes back by default.
+  // (Intercepting it to run a shrink-out effect was tried and dropped: README "Open/close app effect: tried and dropped".)
+  onBackPress() {
+    diag.navBack += 1
+    console.log("nav onBackPress count " + diag.navBack)
+  },
+
+  // Exit button (wait / arrive screen): turn off keep-on, then app.terminate() right away (@system.app, features/basic/app.html, "Exit the current application";
+  // that page has no support details table for Band 10). If it throws, the error goes to diag.exitInfo (debug page).
+  exitApp() {
+    setKeepOn(false)
+    try {
+      app.terminate()
+    } catch (e) {
+      diag.exitInfo = "terminate error " + String(e)
+      console.log(diag.exitInfo)
+    }
+  },
+
+  // Keep the screen on ONLY while navigating (screen === "nav", including while a reroute/nogps/signal-lost banner is shown).
+  // Not on the wait screen, arrive, after end, after Stop, when the page is hidden or destroyed. setKeepOn only really calls when the state changes.
+  syncKeepOn() {
+    setKeepOn(this.screen === "nav")
+  },
+
+  onDestroy() {
+    setKeepOn(false)
+    this.dead = true
+    if (this.off) this.off()
+    this.clearTimer("watchTimer")
+    this.clearTimer("vibTimer")
+    this.clearTimer("demoTimer")
+    this.clearTimer("stopTimer")
+    this.clearTimer("loadTimer")
+    this.clearTimer("meTimer")
+  },
+
+  clearTimer(name) {
+    if (this[name]) {
+      if (typeof clearTimeout === "function") clearTimeout(this[name])
+      this[name] = null
+    }
+  },
+
+  // ---------- bridge ----------
+  applyState(s) {
+    if (s === bridge.STATE.CONNECTED) {
+      this.connected = true
+      this.sendView()
+      this.sendHi()
+    } else if (s === bridge.STATE.DISCONNECTED) {
+      this.connected = false
+    }
+  },
+
+  sendHi() {
+    const now = Date.now()
+    if (now - this.lastHiAt < HI_GAP_MS) return
+    this.lastHiAt = now
+    this.resetSeq = true
+    bridge.send({ t: "hi" }, (r) => {
+      if (!r.ok) console.log("send hi error: " + JSON.stringify(r))
+    })
+  },
+
+  onBridgeMessage(m) {
+    if (m && m.json && typeof m.json === "object") this.handle(m.json)
+  },
+
+  handle(j) {
+    if (typeof j.lang === "string") this.applyLang(j.lang)
+    if (j.t === "nav") this.onNav(j)
+    else if (j.t === "state") this.onStateMsg(j)
+    else if (j.t === "end") this.onEnd()
+    else if (j.t === "img") {
+      if (j.use === "map") this.recv.handle(j) // only map frames for the navigation page; LAB test images are received by the debug page
+    } else if (j.t === "cfg") this.onCfg(j)
+    else if (j.t === "pos") this.onPos(j)
+  },
+
+  // ---------- TEXT / MAP mode ----------
+  // Tells the iPhone which mode the band is in (on change and on page open): the iPhone sends images only when m = "map".
+  sendView() {
+    if (DEMO) return
+    bridge.send({ t: "view", m: this.viewMode }, (r) => {
+      if (!r.ok) console.log("send view error: " + JSON.stringify(r))
+    })
+  },
+
+  // UI language chosen by the iPhone (cfg.lang, from its own language): redraw everything that is built from text.
+  applyLang(l) {
+    if (!setLang(l)) return
+    this.L = strings()
+    if (this.waitIdle) {
+      this.waitTitle = this.L.waitTitle
+      this.waitHint = this.L.waitHint
+    } else if (this.screen === "wait") {
+      this.waitTitle = this.stateText() || this.L.waitTitle
+    }
+    if (this.navJ && this.screen === "nav") {
+      const len = fmtLen(this.navJ.d, this.L.decimal)
+      this.distNum = len.num
+      this.footText = this.buildFoot(this.navJ)
+      this.mapFoot = this.buildMapFoot(this.navJ)
+    }
+    if (this.stateBanner) this.stateBanner = this.stateText()
+    this.refreshBanner()
+  },
+
+  // Text of the latest state message (from strings.js for routing/reroute/nogps, else the txt the iPhone sent).
+  stateText() {
+    return this.stateKey ? this.L[this.stateKey] : this.stateTxt
+  },
+
+  // Default configuration from the iPhone; if the user already changed it by tapping on the band, the band wins.
+  onCfg(j) {
+    if (this.userChose) return
+    if (j.view !== "map" && j.view !== "text") return
+    if (j.view === this.viewMode) return
+    this.setViewMode(j.view)
+    this.sendView()
+  },
+
+  setViewMode(v) {
+    this.viewMode = v
+    this.refreshView()
+  },
+
+  // Tap to switch TEXT <-> MAP; remembered with storage; tells the iPhone.
+  toggleView() {
+    this.userChose = true
+    this.setViewMode(this.viewMode === "map" ? "text" : "map")
+    saveView(this.viewMode)
+    this.sendView()
+  },
+
+  // Recompute: image box present (wantMap), map being shown (mapOn: a background image has finished showing), waiting line (waitMap), arrow timer.
+  refreshView() {
+    const want = this.viewMode === "map" && this.screen === "nav"
+    const has = this.mapAt > 0
+    this.wantMap = want
+    this.mapOn = want && has
+    this.waitMap = want && !has
+    this.meShow = this.mapOn && !!this.anchor
+    this.wantSince = want && !has ? this.wantSince || Date.now() : 0
+    if (this.mapOn) {
+      const d = new Date()
+      this.clock = pad(d.getHours()) + ":" + pad(d.getMinutes())
+      this.updateMe(false)
+    } else {
+      this.posLost = false
+    }
+    // arrow move timer: runs only while the page is visible AND on the map
+    if (this.mapOn && this.visible) this.startMeTimer()
+    else this.clearTimer("meTimer")
+  },
+
+  // ---------- position arrow: pos + anchor ----------
+  // pos message {t:"pos", lat, lng, brg, spd}: ~1 per second. The arrow moves IMMEDIATELY to the new position (no interpolation).
+  onPos(j) {
+    if (typeof j.lat !== "number" || typeof j.lng !== "number" || typeof j.brg !== "number") return
+    this.pos = { lat: j.lat, lng: j.lng, brg: j.brg, spd: typeof j.spd === "number" && j.spd > 0 ? j.spd : 0, at: Date.now() }
+    if (this.posLost) this.posLost = false
+    this.updateMe(false)
+  },
+
+  // Recompute the arrow position/angle from the valid anchor and the latest pos. dr = true: dead-reckoning with the spd and brg of the latest pos, at most 1.5 s.
+  updateMe(dr) {
+    const a = this.anchor
+    if (!a || !this.mapOn) return
+    let x = a.rx
+    let y = a.ry
+    let ang = 0
+    const p = this.pos
+    if (p) {
+      let lat = p.lat
+      let lng = p.lng
+      if (dr && p.spd > 0) {
+        const dt = Math.min(Date.now() - p.at, DR_MAX_MS) / 1000
+        if (dt > 0) {
+          const q = advance(lat, lng, p.brg, p.spd, dt)
+          lat = q.lat
+          lng = q.lng
+        }
+      }
+      const xy = project(a, lat, lng)
+      x = xy.x
+      y = xy.y
+      ang = arrowAngle(a.brg, p.brg)
+    }
+    // image slides: top = ARROW_Y - y (clamped); written to the slot BEING SHOWN. The arrow stays still at y=270 and only moves up once top is clamped at 0.
+    const top = Math.round(panTopY(y))
+    if (this.showSlot === "b") {
+      if (this.topB !== top) this.topB = top
+    } else if (this.topA !== top) this.topA = top
+    const b = arrowBox(x, y, top, ME_SIZE)
+    if (b.left !== this.meX) this.meX = b.left
+    if (b.top !== this.meY) this.meY = b.top
+    const src = arrowFile(ang)
+    if (src !== this.meSrc) this.meSrc = src
+    if (!this.meShow) this.meShow = true
+    this.checkMapReq(x, y, ang)
+  },
+
+  // Image about to run out ahead (y < 290), sideways offset > 60 px, out of image, or heading deviation > 35° with no new background image for 3 s -> ask (mapreq), at most once per 3 s.
+  checkMapReq(x, y, ang) {
+    const why = needNew(x, y, ang)
+    if (!why) {
+      this.badSince = 0
+      return
+    }
+    const now = Date.now()
+    if (!this.badSince) this.badSince = now
+    if (now - Math.max(this.badSince, this.mapAt) < MAPREQ_MS) return
+    this.sendMapReq(why, now)
+  },
+
+  sendMapReq(why, now) {
+    if (DEMO || now - this.reqAt < MAPREQ_MS) return
+    this.reqAt = now
+    bridge.send({ t: "mapreq", why: why }, (r) => {
+      if (!r.ok) console.log("send mapreq error: " + JSON.stringify(r))
+    })
+  },
+
+  startMeTimer() {
+    if (this.meTimer || this.dead) return
+    const step = () => {
+      this.meTimer = null
+      if (this.dead || !this.visible || !this.mapOn) return
+      this.updateMe(true)
+      this.updatePosLost()
+      this.meTimer = setTimeout(step, ME_TICK_MS)
+    }
+    this.meTimer = setTimeout(step, ME_TICK_MS)
+  },
+
+  // No pos for over 10 s (counted from the latest pos or from when the background image was shown, whichever is later) -> dim the arrow + "position lost" text.
+  updatePosLost() {
+    const ref = Math.max(this.pos ? this.pos.at : 0, this.mapAt)
+    const lost = this.mapOn && ref > 0 && Date.now() - ref > POS_LOST_MS
+    if (lost !== this.posLost) this.posLost = lost
+  },
+
+  // ---------- receiving map frames (imgrecv) ----------
+  // File name for the frame that was just fully received: ONE NAME PER FRAME (map_<id>), attached to the HIDDEN slot (never overwrites the file being shown).
+  // The hidden slot is still loading the previous frame -> null (drop the frame).
+  pickName(c) {
+    if (this.loading) return null
+    this.writingSlot = this.showSlot === "a" ? "b" : "a"
+    return "map_" + c.id
+  },
+
+  onImgInfo(info) {
+    // imgrecv reports every state change; the uri only exists once the file is written
+    if (!info.uri || info.id === this.assignedId || info.err) return
+    this.assignedId = info.id
+    this.written.push(info.uri)
+    if (!this.wantMap) return // in text mode: drop it (the iPhone sends a new image when the band reports view=map); the file is cleaned up later
+    this.slotAnchor[this.writingSlot] = info.anchor || null // the anchor travels with the image: valid only once this slot has finished showing (mapShown)
+    this.loadSlot(this.writingSlot, info.uri)
+  },
+
+  // Assign src (the new name) to the hidden slot; only on complete (or after MAP_LOAD_MS) are the classes swapped.
+  loadSlot(slot, uri) {
+    this.loading = slot
+    this.slotUri[slot] = uri
+    this.clearTimer("loadTimer")
+    this.loadTimer = setTimeout(() => {
+      this.loadTimer = null
+      if (!this.dead && this.loading === slot) this.mapShown(slot, "no complete seen")
+    }, MAP_LOAD_MS)
+    if (slot === "a") this.srcA = uri
+    else this.srcB = uri
+  },
+
+  mapShown(slot, note) {
+    this.clearTimer("loadTimer")
+    this.loading = ""
+    this.showSlot = slot
+    this.showA = slot === "a"
+    this.mapAt = Date.now()
+    this.anchor = this.slotAnchor[slot] || null // image shown: its anchor is valid from now on
+    // set the top of the new image RIGHT in the slot-swap tick (refreshView -> updateMe below computes from the new anchor), avoiding a one-frame flash at the old top
+    this.badSince = 0
+    this.wantSince = 0
+    if (note) console.log("map shown in slot " + slot + ": " + note)
+    this.recv.shown("")
+    // keep the file being shown + the file just replaced (the other slot); delete every other file
+    this.dropFilesExcept([this.slotUri[slot], this.slotUri[slot === "a" ? "b" : "a"]])
+    this.refreshView()
+  },
+
+  dropFilesExcept(keep) {
+    const left = []
+    for (let k = 0; k < this.written.length; k++) {
+      const u = this.written[k]
+      if (keep.indexOf(u) >= 0) left.push(u)
+      else this.recv.remove(u)
+    }
+    this.written = left
+  },
+
+  mapFailed(slot) {
+    this.clearTimer("loadTimer")
+    this.loading = ""
+    const bad = this.slotUri[slot]
+    this.slotUri[slot] = ""
+    this.slotAnchor[slot] = null
+    console.log("map: slot " + slot + " reported error, dropping the image")
+    this.dropFilesExcept(this.written.filter((u) => u !== bad)) // delete the bad file
+  },
+
+  onCompleteA() {
+    if (this.loading === "a") this.mapShown("a", "")
+  },
+
+  onCompleteB() {
+    if (this.loading === "b") this.mapShown("b", "")
+  },
+
+  onErrorA() {
+    if (this.loading === "a") this.mapFailed("a")
+  },
+
+  onErrorB() {
+    if (this.loading === "b") this.mapFailed("b")
+  },
+
+  // ---------- messages ----------
+  onNav(j) {
+    if (this.resetSeq) {
+      this.resetSeq = false
+    } else if (typeof j.i === "number" && this.lastI !== null && j.i <= this.lastI) {
+      return // old / duplicate message
+    }
+    if (typeof j.i === "number") this.lastI = j.i
+    this.lastMsgAt = Date.now()
+    this.lost = false
+    this.stateBanner = ""
+    this.hasNav = true
+
+    const road = j.road || j.txt || ""
+    if (j.m === "arrive") {
+      this.screen = "arrive"
+      this.roadText = j.txt || j.road || ""
+    } else {
+      const len = fmtLen(j.d, this.L.decimal)
+      this.screen = "nav"
+      this.navJ = j
+      const src = "/common/arrows/" + arrowName(j.m) + ".png"
+      if (src !== this.arrowSrc) this.arrowAnim = this.arrowAnim === "pop-a" ? "pop-b" : "pop-a"
+      this.arrowSrc = src
+      this.distNum = len.num
+      this.distUnit = len.unit
+      this.near = typeof j.d === "number" && j.d < 50
+      this.roadText = road
+      this.nextSrc = j.nm ? "/common/arrows/small/" + arrowName(j.nm) + ".png" : ""
+      this.smallSrc = "/common/arrows/small/" + arrowName(j.m) + ".png"
+      this.footText = this.buildFoot(j)
+      this.mapFoot = this.buildMapFoot(j)
+      this.footSmall = this.footText.length >= 15
+      const ex = Math.round(Number(j.ex))
+      this.exText = j.m === "roundabout" && ex >= 1 && ex <= 9 ? "" + ex : ""
+    }
+    this.refreshBanner()
+    this.refreshView()
+    this.syncKeepOn()
+    this.buzz(j.vib)
+  },
+
+  buildFoot(j) {
+    const parts = []
+    if (typeof j.rem === "number") {
+      const r = fmtLen(j.rem, this.L.decimal)
+      parts.push(r.num + " " + r.unit)
+    }
+    if (typeof j.eta === "number" && j.eta > 0) {
+      const d = new Date(j.eta * 1000) // eta is epoch SECONDS
+      parts.push(pad(d.getHours()) + ":" + pad(d.getMinutes()))
+    }
+    return parts.join(" · ")
+  },
+
+  // Last line of the map card: "2.4 km · 10:31" (without the word "ETA": at most ~150px wide so it does not touch the rounded corners)
+  buildMapFoot(j) {
+    const parts = []
+    if (typeof j.rem === "number") {
+      const r = fmtLen(j.rem, this.L.decimal)
+      parts.push(r.num + " " + r.unit)
+    }
+    if (typeof j.eta === "number" && j.eta > 0) {
+      const d = new Date(j.eta * 1000)
+      parts.push(pad(d.getHours()) + ":" + pad(d.getMinutes()))
+    }
+    return parts.join(" · ")
+  },
+
+  onStateMsg(j) {
+    this.lastMsgAt = Date.now()
+    this.stateKey = STATE_KEYS.indexOf(j.s) >= 0 ? j.s : ""
+    this.stateTxt = j.txt || ""
+    const text = this.stateText()
+    if (this.screen === "nav") {
+      // keep the old instruction dimmed behind
+      this.stateBanner = text
+    } else {
+      this.screen = "wait"
+      this.hasNav = false
+      this.waitIdle = false
+      this.waitTitle = text || this.L.waitTitle
+      this.waitHint = ""
+      this.stateBanner = ""
+    }
+    this.refreshBanner()
+    this.refreshView()
+    this.syncKeepOn()
+  },
+
+  onEnd() {
+    this.screen = "wait"
+    this.waitIdle = true
+    this.waitTitle = this.L.waitTitle
+    this.waitHint = this.L.waitHint
+    this.stateKey = ""
+    this.stateTxt = ""
+    this.navJ = null
+    this.hasNav = false
+    this.lastI = null
+    this.resetSeq = true
+    this.stopArmed = false
+    this.clearTimer("stopTimer")
+    this.lost = false
+    this.stateBanner = ""
+    this.lastMsgAt = 0
+    this.mapAt = 0 // the next navigation must not show the image of the previous one
+    this.anchor = null
+    this.pos = null
+    this.badSince = 0
+    this.clearMapFiles()
+    this.refreshBanner()
+    this.refreshView()
+    this.syncKeepOn()
+  },
+
+  // Stop / end: drop the image being held and clean up every map_* file (file.list then delete).
+  clearMapFiles() {
+    this.clearTimer("loadTimer")
+    this.loading = ""
+    this.showSlot = ""
+    this.showA = true
+    this.srcA = ""
+    this.srcB = ""
+    this.topA = -320
+    this.topB = -320
+    this.slotUri = { a: "", b: "" }
+    this.slotAnchor = { a: null, b: null }
+    this.written = []
+    this.meShow = false
+    this.posLost = false
+    this.recv.sweep([])
+  },
+
+  // Accidental-tap guard: the first tap only "arms" for 3 s, a second tap within 3 s really stops.
+  stopNav() {
+    if (!this.stopArmed) {
+      this.stopArmed = true
+      this.clearTimer("stopTimer")
+      this.stopTimer = setTimeout(() => {
+        this.stopTimer = null
+        if (!this.dead) this.stopArmed = false
+      }, 3000)
+      return
+    }
+    this.clearTimer("stopTimer")
+    this.stopArmed = false
+    if (!DEMO) {
+      bridge.send({ t: "stop" }, (r) => {
+        if (!r.ok) console.log("send stop error: " + JSON.stringify(r))
+      })
+    }
+    this.onEnd()
+  },
+
+  openDebug() {
+    router.push({ uri: "/pages/debug" })
+  },
+
+  // Banner: signal lost (red) takes priority over state (yellow); while a banner is shown the content behind it is dimmed.
+  refreshBanner() {
+    const showing = this.screen === "nav" || this.screen === "arrive"
+    if (showing && this.lost) {
+      this.bannerText = this.L.signalLost
+      this.bannerBad = true
+    } else if (this.stateBanner) {
+      this.bannerText = this.stateBanner
+      this.bannerBad = false
+    } else {
+      this.bannerText = ""
+      this.bannerBad = false
+    }
+    this.dim = showing && this.bannerText !== ""
+  },
+
+  // ---------- vibration / monitoring ----------
+  buzz(n) {
+    if (n !== 1 && n !== 2) return
+    vibrator.vibrate({ mode: "short" }) // only vibrate({mode}) is supported on Band 10
+    if (n === 2) {
+      this.clearTimer("vibTimer")
+      this.vibTimer = setTimeout(() => {
+        if (!this.dead) vibrator.vibrate({ mode: "short" })
+      }, 350)
+    }
+  },
+
+  // A chain of setTimeout (no setInterval because the official docs do not mention it).
+  watch() {
+    this.watchTimer = setTimeout(() => {
+      if (this.dead) return
+      if (this.screen === "nav" && this.lastMsgAt && Date.now() - this.lastMsgAt > LOST_MS && !this.lost) {
+        this.lost = true
+        this.refreshBanner()
+      }
+      this.refreshView() // update the clock, start/stop the arrow timer
+      this.updatePosLost()
+      // map chosen but no background image for over 3 s: ask for an image (mapreq none), at most once per 3 s
+      if (this.wantMap && this.mapAt === 0 && this.wantSince && Date.now() - this.wantSince >= MAPREQ_MS) this.sendMapReq("none", Date.now())
+      this.watch()
+    }, WATCH_MS)
+  },
+
+  // ---------- DEMO (emulator without interconnect) ----------
+  runDemo() {
+    const steps = this.demoSteps()
+    const j = steps[this.demoStep % steps.length]
+    this.demoStep += 1
+    this.handle(j)
+    this.demoTimer = setTimeout(() => {
+      if (!this.dead) this.runDemo()
+    }, 3000)
+  },
+
+  demoSteps() {
+    const eta = Math.floor(Date.now() / 1000) + 14 * 60
+    const nav = (m, d, road, nm, vib, ex) => {
+      this.demoI += 1
+      const o = { t: "nav", v: 1, i: this.demoI, m: m, d: d, txt: road ? this.L.continueOn + road : "", road: road, nm: nm, rem: 2400, eta: eta, vib: vib }
+      if (ex) o.ex = ex
+      return o
+    }
+    return [
+      nav("straight", 1200, "Nguyen Hue", "left", 0),
+      nav("slight-left", 800, "Le Loi", "right", 1),
+      nav("left", 120, "Nguyen Hue", "right", 2),
+      // fade check: nav -> state reroute (yellow banner, dimmed block) -> new nav (banner gone, block must brighten again)
+      nav("straight", 900, "Le Duan", "", 0),
+      { t: "state", s: "reroute", txt: "" },
+      nav("uturn", 1500, "Le Duan", "left", 1),
+      nav("sharp-left", 300, "Dien Bien Phu Extension, Da Kao Ward, District 1", "uturn", 1),
+      nav("slight-right", 650, "Hai Ba Trung", "roundabout", 0),
+      nav("right", 45, "Pasteur", "", 1),
+      nav("sharp-right", 90, "Vo Van Tan", "straight", 0),
+      nav("uturn", 210, "Cach Mang Thang Tam", "arrive", 2),
+      nav("roundabout", 1500, "Dan Chu Roundabout", "slight-left", 1, 2),
+      { t: "state", s: "nogps", txt: "" },
+      { t: "state", s: "reroute", txt: "" },
+      nav("straight", 400, "Nguyen Hue", "", 0),
+      nav("arrive", 0, "", "", 1),
+      { t: "end" },
+      { t: "state", s: "routing", txt: "" }
+    ].map((x) => {
+      if (x.m === "arrive") x.txt = "Ben Thanh Restaurant"
+      return x
+    })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 212px;
+  height: 520px;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 10px 40px 10px;
+  background-color: #000000;
+}
+
+.content {
+  width: 192px;
+  height: 432px;
+  flex-direction: column;
+  align-items: center;
+}
+
+.topbar {
+  width: 192px;
+  height: 28px;
+  justify-content: center;
+  align-items: center;
+}
+
+.conn {
+  font-size: 20px;
+  text-align: center;
+}
+
+.c-ok {
+  color: #3ddc84;
+}
+
+.c-bad {
+  color: #ff5252;
+}
+
+.center {
+  width: 192px;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.wait-title {
+  font-size: 34px;
+  color: #ffffff;
+  text-align: center;
+}
+
+.wait-hint {
+  margin-top: 14px;
+  font-size: 24px;
+  color: #9a9a9a;
+  text-align: center;
+}
+
+.nav {
+  width: 192px;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Arrow effect when the maneuver changes (the only one left; the app open/close and screen-change effects were dropped, see README "Animation on Band 10").
+   Band 10 rules: the animation class must be ATTACHED/CHANGED after the page is shown (arrowAnim "" at first, then pop-a <-> pop-b every time the maneuver changes);
+   transform-origin uses px only (70px 70px = centre of .arrow-box 140x140); no translate in keyframes; no hidden class (opacity 0) at first;
+   the target class sets transform: scale(1) itself; no animation-fill-mode (not listed in the docs); an animation name must not equal a colour name. */
+@keyframes pop-a {
+  from {
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes pop-b {
+  from {
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.pop-a {
+  transform: scale(1);
+  transform-origin: 70px 70px;
+  animation-name: pop-a;
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
+.pop-b {
+  transform: scale(1);
+  transform-origin: 70px 70px;
+  animation-name: pop-b;
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
+/* Vela: changing a class dynamically does NOT reset properties to their defaults -> always have a counterpart class that states the value explicitly. */
+.dim {
+  opacity: 0.3;
+}
+
+.bright {
+  opacity: 1;
+}
+
+.arrow-box {
+  width: 140px;
+  height: 140px;
+  margin-top: 2px;
+}
+
+.arrow {
+  width: 140px;
+  height: 140px;
+}
+
+/* The exit number sits in the middle of the roundabout icon ring (the 150px image is shown at 140px: ring centre y = 88 * 140/150 = 82, see ROUND_CENTER in tools/make_arrows.py). */
+.ex-num {
+  position: absolute;
+  left: 0px;
+  top: 62px;
+  width: 140px;
+  height: 40px;
+  font-size: 36px;
+  line-height: 40px;
+  color: #ffffff;
+  text-align: center;
+}
+
+.dist-row {
+  width: 192px;
+  height: 70px;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.dist-num {
+  font-size: 64px;
+  line-height: 70px;
+  color: #ffffff;
+}
+
+.near {
+  color: #00e676;
+}
+
+.far {
+  color: #ffffff;
+}
+
+.dist-unit {
+  margin-left: 6px;
+  margin-bottom: 10px;
+  font-size: 28px;
+  color: #ffffff;
+}
+
+.road {
+  width: 192px;
+  height: 64px;
+  font-size: 28px;
+  line-height: 32px;
+  color: #ffffff;
+  text-align: center;
+  lines: 2;
+  text-overflow: ellipsis;
+}
+
+.then {
+  width: 192px;
+  height: 38px;
+  margin-top: 2px;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+
+.then-label {
+  font-size: 22px;
+  color: #9a9a9a;
+}
+
+.then-arrow {
+  width: 36px;
+  height: 36px;
+  margin-left: 10px;
+}
+
+.foot {
+  width: 192px;
+  height: 28px;
+  font-size: 24px;
+  color: #cfcfcf;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.foot-s {
+  font-size: 22px;
+}
+
+.foot-l {
+  font-size: 24px;
+}
+
+.arrive-title {
+  margin-top: 8px;
+  font-size: 40px;
+  color: #00e676;
+  text-align: center;
+}
+
+.stop {
+  margin-top: 4px;
+  background-color: #2a2a2c;
+  justify-content: center;
+  align-items: center;
+}
+
+.stop-idle {
+  width: 96px;
+  height: 30px;
+  border-radius: 15px;
+}
+
+.stop-armed {
+  width: 192px;
+  height: 40px;
+  border-radius: 20px;
+}
+
+.stop-text {
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.mapwait {
+  width: 192px;
+  height: 22px;
+  font-size: 18px;
+  color: #ffb300;
+  text-align: center;
+  lines: 1;
+}
+
+/* ---------- map mode ---------- */
+/* 212x400 image box at the top. Class pair ib-on/ib-off: with no new image it is pushed off screen (it can still load) instead of being hidden by removing a class. */
+.imgbox {
+  position: absolute;
+  left: 0px;
+  width: 212px;
+  height: 400px;
+  overflow: hidden;
+  background-color: #000000;
+}
+
+.ib-on {
+  top: 0px;
+}
+
+.ib-off {
+  top: 600px;
+}
+
+/* Background image 212x720; top is assigned dynamically (inline) from panTopY. */
+.mapimg {
+  position: absolute;
+  left: 0px;
+  width: 212px;
+  height: 720px;
+}
+
+.vis {
+  opacity: 1;
+}
+
+.hid {
+  opacity: 0;
+}
+
+/* Position arrow (28x28): covers both background image cards, left/top assigned dynamically. Class pair me-on/me-dim (a dynamic class change needs a counterpart class). */
+.me {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+}
+
+.me-on {
+  opacity: 1;
+}
+
+.me-dim {
+  opacity: 0.3;
+}
+
+/* Small "position lost" text: right at the bottom of the image (y 374..398), just above the bottom card; the arrow stands at y=270 so it does not overlap. Class pair lp-on/lp-off. */
+.lostpos {
+  position: absolute;
+  left: 51px;
+  top: 374px;
+  width: 110px;
+  height: 24px;
+  border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.6);
+  justify-content: center;
+  align-items: center;
+}
+
+.lp-on {
+  opacity: 1;
+}
+
+.lp-off {
+  opacity: 0;
+}
+
+.lostpos-text {
+  font-size: 18px;
+  color: #ffb300;
+  lines: 1;
+}
+
+.mapui {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 212px;
+  height: 520px;
+}
+
+.clock-row {
+  position: absolute;
+  left: 0px;
+  top: 10px;
+  width: 212px;
+  height: 28px;
+  justify-content: center;
+  align-items: center;
+}
+
+.clock-pill {
+  height: 28px;
+  padding: 0px 12px 0px 12px;
+  border-radius: 14px;
+  background-color: rgba(0, 0, 0, 0.6);
+  justify-content: center;
+  align-items: center;
+}
+
+.clock {
+  font-size: 22px;
+  color: #ffffff;
+}
+
+.stop-map {
+  position: absolute;
+  left: 14px;
+  top: 56px;
+  height: 28px;
+  border-radius: 14px;
+  background-color: rgba(0, 0, 0, 0.6);
+  justify-content: center;
+  align-items: center;
+}
+
+.sm-idle {
+  width: 62px;
+}
+
+.sm-armed {
+  width: 104px;
+}
+
+.sm-text {
+  font-size: 18px;
+  color: #ffffff;
+  lines: 1;
+}
+
+/* Bottom card: right below the image (top 400), solid black, 120 high. Safe area of the rounded screen: text sits within y 402..480 (>= 40px from the bottom);
+   the distance row is ~150px wide, the street name is 1 line <= 168px, the last line <= 150px, all centred (the rounded corners cut both ends of the rows near the bottom). */
+.card {
+  position: absolute;
+  left: 0px;
+  top: 400px;
+  width: 212px;
+  height: 120px;
+  padding: 2px 10px 0px 10px;
+  flex-direction: column;
+  align-items: center;
+  background-color: #000000;
+}
+
+.card-row {
+  width: 150px;
+  height: 36px;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+
+.c-arrow {
+  width: 32px;
+  height: 32px;
+  margin-right: 10px;
+}
+
+.c-num {
+  font-size: 32px;
+  line-height: 36px;
+  color: #ffffff;
+}
+
+.c-unit {
+  margin-left: 5px;
+  margin-top: 8px;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+.c-road {
+  width: 168px;
+  height: 22px;
+  font-size: 19px;
+  line-height: 22px;
+  color: #ffffff;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.c-foot {
+  width: 150px;
+  height: 20px;
+  font-size: 18px;
+  line-height: 20px;
+  color: #cfcfcf;
+  text-align: center;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+.exit {
+  width: 96px;
+  height: 30px;
+  margin-top: 4px;
+  border-radius: 15px;
+  background-color: #2a2a2c;
+  justify-content: center;
+  align-items: center;
+}
+
+.exit-text {
+  font-size: 20px;
+  color: #cfcfcf;
+}
+
+.stop-text-idle {
+  color: #ffffff;
+  lines: 1;
+}
+
+.stop-text-armed {
+  color: #ff5252;
+  text-align: center;
+  lines: 2;
+}
+
+.banner {
+  position: absolute;
+  left: 10px;
+  width: 192px;
+  padding: 8px 6px 8px 6px;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Banner position: class pair (never remove a class). Map mode: a small strip on the bottom card (image is 400 high, the card starts at 400). */
+.bn-text {
+  top: 200px;
+}
+
+.bn-map {
+  top: 360px;
+}
+
+.b-info {
+  background-color: #ffb300;
+}
+
+.b-bad {
+  background-color: #ff5252;
+}
+
+.banner-text {
+  width: 180px;
+  lines: 2;
+  text-overflow: ellipsis;
+  font-size: 24px;
+  color: #000000;
+  text-align: center;
+}
+
+.bt-bad {
+  color: #ffffff;
+}
+
+.bt-info {
+  color: #000000;
+}
+</style>

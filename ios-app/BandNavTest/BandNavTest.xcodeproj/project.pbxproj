@@ -1,0 +1,482 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AA0000000000000000000020 /* BandNavTestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000010 /* BandNavTestApp.swift */; };
+		AA0000000000000000000021 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000011 /* ContentView.swift */; };
+		AA0000000000000000000022 /* Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000012 /* Protocol.swift */; };
+		AA0000000000000000000023 /* BLEClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000013 /* BLEClient.swift */; };
+		AA0000000000000000000024 /* KeyReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000014 /* KeyReader.swift */; };
+		AA0000000000000000000025 /* NavGeo.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000015 /* NavGeo.swift */; };
+		AA0000000000000000000026 /* NavEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* NavEngine.swift */; };
+		AA0000000000000000000027 /* NavView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000017 /* NavView.swift */; };
+		AA0000000000000000000028 /* DestinationLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000018 /* DestinationLink.swift */; };
+		AA000000000000000000003C /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000032 /* ShareViewController.swift */; };
+		AA000000000000000000003D /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000034 /* ShareHandoff.swift */; };
+		AA000000000000000000003E /* ShareHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000034 /* ShareHandoff.swift */; };
+		AA000000000000000000003F /* BandNavShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000031 /* BandNavShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		AA0000000000000000000029 /* RpkInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000019 /* RpkInstaller.swift */; };
+		AA000000000000000000002B /* MapImageProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001B /* MapImageProtocol.swift */; };
+		AA0000000000000000000092 /* MapFrameStreamer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000082 /* MapFrameStreamer.swift */; };
+		AA0000000000000000000091 /* MapFrameCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000081 /* MapFrameCore.swift */; };
+		AA000000000000000000002C /* MapImageLab.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001C /* MapImageLab.swift */; };
+		AA000000000000000000002A /* RpkInstallModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001A /* RpkInstallModel.swift */; };
+		AA00000000000000000000C1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000B1 /* Localizable.xcstrings */; };
+		AA00000000000000000000C2 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000B2 /* InfoPlist.xcstrings */; };
+		AA00000000000000000000C3 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000B3 /* Localizable.xcstrings */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		AA0000000000000000000042 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000030;
+			remoteInfo = BandNavShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA0000000000000000000040 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA000000000000000000003F /* BandNavShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		AA0000000000000000000005 /* BandNavTest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BandNavTest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000010 /* BandNavTestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BandNavTestApp.swift; sourceTree = "<group>"; };
+		AA0000000000000000000011 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000012 /* Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Protocol.swift; sourceTree = "<group>"; };
+		AA0000000000000000000013 /* BLEClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEClient.swift; sourceTree = "<group>"; };
+		AA0000000000000000000014 /* KeyReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyReader.swift; sourceTree = "<group>"; };
+		AA0000000000000000000015 /* NavGeo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavGeo.swift; sourceTree = "<group>"; };
+		AA0000000000000000000016 /* NavEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavEngine.swift; sourceTree = "<group>"; };
+		AA0000000000000000000017 /* NavView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000018 /* DestinationLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DestinationLink.swift; sourceTree = "<group>"; };
+		AA0000000000000000000031 /* BandNavShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BandNavShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000032 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		AA0000000000000000000033 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA0000000000000000000034 /* ShareHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareHandoff.swift; sourceTree = "<group>"; };
+		AA0000000000000000000019 /* RpkInstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RpkInstaller.swift; sourceTree = "<group>"; };
+		AA000000000000000000001B /* MapImageProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapImageProtocol.swift; sourceTree = "<group>"; };
+		AA0000000000000000000082 /* MapFrameStreamer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFrameStreamer.swift; sourceTree = "<group>"; };
+		AA0000000000000000000081 /* MapFrameCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapFrameCore.swift; sourceTree = "<group>"; };
+		AA000000000000000000001C /* MapImageLab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapImageLab.swift; sourceTree = "<group>"; };
+		AA000000000000000000001A /* RpkInstallModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RpkInstallModel.swift; sourceTree = "<group>"; };
+		AA00000000000000000000A1 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		AA00000000000000000000B1 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		AA00000000000000000000B2 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		AA00000000000000000000B3 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AA0000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000037 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AA0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				AA000000000000000000000F /* BandNavTest */,
+				AA00000000000000000000A2 /* Config */,
+				AA0000000000000000000035 /* BandNavShare */,
+				AA0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000005 /* BandNavTest.app */,
+				AA0000000000000000000031 /* BandNavShare.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AA000000000000000000000F /* BandNavTest */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000010 /* BandNavTestApp.swift */,
+				AA0000000000000000000011 /* ContentView.swift */,
+				AA0000000000000000000012 /* Protocol.swift */,
+				AA0000000000000000000013 /* BLEClient.swift */,
+				AA0000000000000000000014 /* KeyReader.swift */,
+				AA0000000000000000000015 /* NavGeo.swift */,
+				AA0000000000000000000016 /* NavEngine.swift */,
+				AA0000000000000000000017 /* NavView.swift */,
+				AA0000000000000000000018 /* DestinationLink.swift */,
+				AA0000000000000000000034 /* ShareHandoff.swift */,
+				AA0000000000000000000019 /* RpkInstaller.swift */,
+				AA000000000000000000001A /* RpkInstallModel.swift */,
+				AA000000000000000000001C /* MapImageLab.swift */,
+				AA000000000000000000001B /* MapImageProtocol.swift */,
+				AA0000000000000000000082 /* MapFrameStreamer.swift */,
+				AA0000000000000000000081 /* MapFrameCore.swift */,
+				AA00000000000000000000B1 /* Localizable.xcstrings */,
+				AA00000000000000000000B2 /* InfoPlist.xcstrings */,
+			);
+			path = BandNavTest;
+			sourceTree = "<group>";
+		};
+		AA0000000000000000000035 /* BandNavShare */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000032 /* ShareViewController.swift */,
+				AA0000000000000000000033 /* Info.plist */,
+				AA00000000000000000000B3 /* Localizable.xcstrings */,
+			);
+			path = BandNavShare;
+			sourceTree = "<group>";
+		};
+		AA00000000000000000000A2 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				AA00000000000000000000A1 /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AA0000000000000000000004 /* BandNavTest */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA000000000000000000000A /* Build configuration list for PBXNativeTarget "BandNavTest" */;
+			buildPhases = (
+				AA0000000000000000000006 /* Sources */,
+				AA0000000000000000000007 /* Frameworks */,
+				AA0000000000000000000008 /* Resources */,
+				AA0000000000000000000043 /* Bundle band-nav rpk */,
+				AA0000000000000000000040 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AA0000000000000000000041 /* PBXTargetDependency */,
+			);
+			name = BandNavTest;
+			productName = BandNavTest;
+			productReference = AA0000000000000000000005 /* BandNavTest.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AA0000000000000000000030 /* BandNavShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0000000000000000000039 /* Build configuration list for PBXNativeTarget "BandNavShare" */;
+			buildPhases = (
+				AA0000000000000000000036 /* Sources */,
+				AA0000000000000000000037 /* Frameworks */,
+				AA0000000000000000000038 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BandNavShare;
+			productName = BandNavShare;
+			productReference = AA0000000000000000000031 /* BandNavShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AA0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					AA0000000000000000000004 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					AA0000000000000000000030 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = AA0000000000000000000009 /* Build configuration list for PBXProject "BandNavTest" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				vi,
+			);
+			mainGroup = AA0000000000000000000002;
+			productRefGroup = AA0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AA0000000000000000000004 /* BandNavTest */,
+				AA0000000000000000000030 /* BandNavShare */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AA0000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA00000000000000000000C1 /* Localizable.xcstrings in Resources */,
+				AA00000000000000000000C2 /* InfoPlist.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000038 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA00000000000000000000C3 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		AA0000000000000000000043 /* Bundle band-nav rpk */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle band-nav rpk";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "DIST=\"$SRCROOT/../../watch-app/band-nav/dist\"\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/band-nav.rpk\"\nRPK=$(ls -t \"$DIST\"/*.rpk 2>/dev/null | head -n 1)\nif [ -z \"$RPK\" ]; then\n  rm -f \"$DEST\"\n  echo \"warning: No .rpk found in $DIST. Run 'npm run build' in watch-app/band-nav, then Run again; the app will be built without a bundled quick app.\"\n  exit 0\nfi\nmkdir -p \"$(dirname \"$DEST\")\"\ncp -p \"$RPK\" \"$DEST\"\necho \"Bundle band-nav rpk: $(basename \"$RPK\") -> band-nav.rpk\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA0000000000000000000022 /* Protocol.swift in Sources */,
+				AA0000000000000000000023 /* BLEClient.swift in Sources */,
+				AA0000000000000000000024 /* KeyReader.swift in Sources */,
+				AA0000000000000000000025 /* NavGeo.swift in Sources */,
+				AA0000000000000000000026 /* NavEngine.swift in Sources */,
+				AA0000000000000000000027 /* NavView.swift in Sources */,
+				AA0000000000000000000028 /* DestinationLink.swift in Sources */,
+				AA000000000000000000003E /* ShareHandoff.swift in Sources */,
+				AA0000000000000000000029 /* RpkInstaller.swift in Sources */,
+				AA000000000000000000002A /* RpkInstallModel.swift in Sources */,
+				AA000000000000000000002C /* MapImageLab.swift in Sources */,
+				AA000000000000000000002B /* MapImageProtocol.swift in Sources */,
+				AA0000000000000000000092 /* MapFrameStreamer.swift in Sources */,
+				AA0000000000000000000091 /* MapFrameCore.swift in Sources */,
+				AA0000000000000000000021 /* ContentView.swift in Sources */,
+				AA0000000000000000000020 /* BandNavTestApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000000000000000000036 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA000000000000000000003C /* ShareViewController.swift in Sources */,
+				AA000000000000000000003D /* ShareHandoff.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA0000000000000000000041 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000030 /* BandNavShare */;
+			targetProxy = AA0000000000000000000042 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		AA000000000000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AA000000000000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		AA000000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA00000000000000000000A1 /* Base.xcconfig */;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BandNavTest/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Ung dung ket noi voi Mi Band qua Bluetooth de gui chi dan.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).BandNavTest";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA000000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA00000000000000000000A1 /* Base.xcconfig */;
+			buildSettings = {
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BandNavTest/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Ung dung ket noi voi Mi Band qua Bluetooth de gui chi dan.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).BandNavTest";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AA000000000000000000003A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA00000000000000000000A1 /* Base.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BandNavShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).BandNavTest.share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AA000000000000000000003B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA00000000000000000000A1 /* Base.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BandNavShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).BandNavTest.share";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AA0000000000000000000009 /* Build configuration list for PBXProject "BandNavTest" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA000000000000000000000B /* Debug */,
+				AA000000000000000000000C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA000000000000000000000A /* Build configuration list for PBXNativeTarget "BandNavTest" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA000000000000000000000D /* Debug */,
+				AA000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0000000000000000000039 /* Build configuration list for PBXNativeTarget "BandNavShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA000000000000000000003A /* Debug */,
+				AA000000000000000000003B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AA0000000000000000000001 /* Project object */;
+}
